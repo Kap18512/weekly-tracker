@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Weekly Tracker">
+  <meta name="theme-color" content="#1f2937">
+  <title>Weekly Tracker</title>
+  <link rel="manifest" href="data:application/json,{
+    \"name\": \"Weekly Tracker\",
+    \"short_name\": \"Tracker\",
+    \"start_url\": \"./\",
+    \"display\": \"standalone\",
+    \"background_color\": \"#ffffff\",
+    \"theme_color\": \"#1f2937\",
+    \"orientation\": \"portrait-primary\",
+    \"icons\": [{
+      \"src\": \"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%231f2937' width='192' height='192'/><text x='96' y='120' font-size='100' font-weight='bold' text-anchor='middle' fill='white'>✓</text></svg>\",
+      \"sizes\": \"192x192\",
+      \"type\": \"image/svg+xml\",
+      \"purpose\": \"any\"
+    }]
+  }">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 100%;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      text-align: center;
+      color: #1f2937;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+
+    .week-label {
+      text-align: center;
+      color: #6b7280;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .input-section {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    #itemInput {
+      flex: 1;
+      min-width: 150px;
+      padding: 10px 12px;
+      border: 2px solid #e5e7eb;
+      border-radius: 6px;
+      font-size: 16px;
+      transition: border-color 0.2s;
+    }
+
+    #itemInput:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    button {
+      padding: 10px 20px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #5568d3;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .tracker-grid {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th {
+      background: #f3f4f6;
+      padding: 12px 8px;
+      text-align: center;
+      font-weight: 600;
+      color: #374151;
+      font-size: 14px;
+      border-bottom: 2px solid #e5e7eb;
+    }
+
+    td {
+      padding: 12px 8px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: center;
+    }
+
+    .item-name {
+      text-align: left;
+      font-weight: 500;
+      color: #1f2937;
+      padding-left: 12px;
+      min-width: 120px;
+    }
+
+    input[type="checkbox"] {
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      accent-color: #667eea;
+    }
+
+    .delete-btn {
+      background: #ef4444;
+      padding: 6px 10px;
+      font-size: 14px;
+      width: auto;
+    }
+
+    .delete-btn:hover {
+      background: #dc2626;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #9ca3af;
+      padding: 40px 20px;
+      font-size: 16px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 2px solid #e5e7eb;
+    }
+
+    .stat {
+      background: #f3f4f6;
+      padding: 12px;
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 12px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      th, td {
+        padding: 8px 4px;
+        font-size: 12px;
+      }
+
+      .item-name {
+        min-width: 80px;
+        padding-left: 8px;
+        font-size: 13px;
+      }
+
+      input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Weekly Tracker</h1>
+    <div class="week-label" id="weekLabel"></div>
+
+    <div class="input-section">
+      <input
+        type="text"
+        id="itemInput"
+        placeholder="Add something to track (e.g., Workout, Read, Meditate)"
+        onkeypress="event.key === 'Enter' && addItem()"
+      >
+      <button onclick="addItem()">Add</button>
+    </div>
+
+    <div class="tracker-grid">
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th id="day0">Mon</th>
+            <th id="day1">Tue</th>
+            <th id="day2">Wed</th>
+            <th id="day3">Thu</th>
+            <th id="day4">Fri</th>
+            <th id="day5">Sat</th>
+            <th id="day6">Sun</th>
+            <th style="width: 50px;"></th>
+          </tr>
+        </thead>
+        <tbody id="trackerBody">
+          <tr class="empty-state">
+            <td colspan="9">Add an item to get started</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'weekly_tracker';
+    const WEEK_STORAGE_KEY = 'tracker_week_number';
+
+    function getWeekNumber(date) {
+      const first = new Date(date.getFullYear(), 0, 1);
+      const jan4 = new Date(date.getFullYear(), 0, 4);
+      const dayDiff = (jan4 - first) / 86400000;
+      const weekOne = new Date(jan4);
+      weekOne.setDate(jan4.getDate() - jan4.getDay() + 1);
+      const weekNum = Math.round((date - weekOne) / 604800000) + 1;
+      return weekNum;
+    }
+
+    function getMondayOfWeek(date) {
+      const d = new Date(date);
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      return new Date(d.setDate(diff));
+    }
+
+    function checkAndResetWeek() {
+      const currentWeek = getWeekNumber(new Date());
+      const storedWeek = localStorage.getItem(WEEK_STORAGE_KEY);
+
+      if (storedWeek !== currentWeek.toString()) {
+        localStorage.setItem(WEEK_STORAGE_KEY, currentWeek.toString());
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        for (const item in data) {
+          data[item] = [false, false, false, false, false, false, false];
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      }
+    }
+
+    function updateWeekLabel() {
+      const monday = getMondayOfWeek(new Date());
+      const sunday = new Date(monday);
+      sunday.setDate(sunday.getDate() + 6);
+
+      const options = { month: 'short', day: 'numeric' };
+      const label = `${monday.toLocaleDateString('en-US', options)} - ${sunday.toLocaleDateString('en-US', options)}`;
+      document.getElementById('weekLabel').textContent = label;
+    }
+
+    function updateDayHeaders() {
+      const today = new Date();
+      const monday = getMondayOfWeek(today);
+
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(monday);
+        date.setDate(date.getDate() + i);
+        const dayNum = date.getDate();
+        const dayName = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i];
+        document.getElementById(`day${i}`).textContent = `${dayName}\n${dayNum}`;
+      }
+    }
+
+    function getData() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function addItem() {
+      const input = document.getElementById('itemInput');
+      const itemName = input.value.trim();
+
+      if (!itemName) return;
+
+      const data = getData();
+      if (!data[itemName]) {
+        data[itemName] = [false, false, false, false, false, false, false];
+        saveData(data);
+        render();
+      }
+
+      input.value = '';
+      input.focus();
+    }
+
+    function deleteItem(itemName) {
+      const data = getData();
+      delete data[itemName];
+      saveData(data);
+      render();
+    }
+
+    function toggleDay(itemName, dayIndex) {
+      const data = getData();
+      if (data[itemName]) {
+        data[itemName][dayIndex] = !data[itemName][dayIndex];
+        saveData(data);
+        render();
+      }
+    }
+
+    function render() {
+      const data = getData();
+      const tbody = document.getElementById('trackerBody');
+      const items = Object.keys(data).sort();
+
+      if (items.length === 0) {
+        tbody.innerHTML = '<tr class="empty-state"><td colspan="9">Add an item to get started</td></tr>';
+        document.getElementById('stats').innerHTML = '';
+        return;
+      }
+
+      let html = '';
+      items.forEach(itemName => {
+        html += `<tr>
+          <td class="item-name">${escapeHtml(itemName)}</td>`;
+
+        data[itemName].forEach((checked, dayIndex) => {
+          html += `<td>
+            <input
+              type="checkbox"
+              ${checked ? 'checked' : ''}
+              onchange="toggleDay('${escapeHtml(itemName)}', ${dayIndex})"
+            >
+          </td>`;
+        });
+
+        html += `<td><button class="delete-btn" onclick="deleteItem('${escapeHtml(itemName)}')">✕</button></td>
+        </tr>`;
+      });
+
+      tbody.innerHTML = html;
+      updateStats(data);
+    }
+
+    function updateStats(data) {
+      const items = Object.keys(data);
+      const statsDiv = document.getElementById('stats');
+
+      if (items.length === 0) {
+        statsDiv.innerHTML = '';
+        return;
+      }
+
+      let html = '';
+      for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
+        const checked = items.filter(item => data[item][dayIndex]).length;
+        const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+        html += `<div class="stat">
+          <div class="stat-label">${dayNames[dayIndex]}</div>
+          <div class="stat-value">${checked}/${items.length}</div>
+        </div>`;
+      }
+
+      statsDiv.innerHTML = html;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Initialize
+    checkAndResetWeek();
+    updateWeekLabel();
+    updateDayHeaders();
+    render();
+
+    // Register service worker for PWA
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        self.addEventListener('install', event => {
+          event.waitUntil(caches.open('weekly-tracker-v1').then(cache => {
+            return cache.addAll(['/']);
+          }).catch(() => self.skipWaiting()));
+        });
+        self.addEventListener('fetch', event => {
+          event.respondWith(
+            caches.match(event.request).then(response => {
+              return response || fetch(event.request).catch(() => {
+                return new Response('offline', { status: 503 });
+              });
+            })
+          );
+        });
+      `;
+      const blob = new Blob([swCode], { type: 'application/javascript' });
+      const scriptUrl = URL.createObjectURL(blob);
+      navigator.serviceWorker.register(scriptUrl).catch(() => {});
+    }
+  </script>
+</body>
+</html>
